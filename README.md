@@ -3,7 +3,7 @@
 A full-stack machine learning web application that predicts Bengaluru property
 prices using a trained **Random Forest** model, a **Flask** REST API backend,
 and a clean, responsive **HTML/CSS/JS** frontend.
-
+(currently using generated dta for the project)
 ---
 
 ## Project structure
