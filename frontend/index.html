@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PropSense — Bengaluru House Price Predictor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+  <!-- ── HEADER ─────────────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="logo">
+      <span class="logo-mark">⬡</span>
+      <span class="logo-text">PropSense</span>
+    </div>
+    <nav class="nav">
+      <a href="#predict" class="nav-link active">Predict</a>
+      <a href="#model"   class="nav-link">Model Info</a>
+    </nav>
+  </header>
+
+  <!-- ── HERO ───────────────────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-eyebrow">Bengaluru Real Estate · ML-Powered</div>
+    <h1 class="hero-title">
+      What is your<br>
+      <em>home worth?</em>
+    </h1>
+    <p class="hero-sub">
+      Enter property details below and our Random Forest model
+      predicts the market price in seconds.
+    </p>
+    <div class="hero-badge-row">
+      <span class="stat-badge" id="badge-r2">R² loading…</span>
+      <span class="stat-badge">150 trees</span>
+      <span class="stat-badge">5,000 samples</span>
+    </div>
+  </section>
+
+  <!-- ── FORM + RESULT ──────────────────────────────────────────────────── -->
+  <section class="predict-section" id="predict">
+    <div class="form-card">
+
+      <div class="form-group full">
+        <label class="label" for="location">Location</label>
+        <div class="select-wrap">
+          <select id="location" class="input select">
+            <option value="">Choose neighbourhood…</option>
+          </select>
+          <span class="select-arrow">↓</span>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="label" for="sqft">Built-up area (sqft)</label>
+          <input type="number" id="sqft" class="input" placeholder="e.g. 1200" min="300" max="6000">
+        </div>
+        <div class="form-group">
+          <label class="label" for="floor">Floor number</label>
+          <input type="number" id="floor" class="input" placeholder="e.g. 5" min="0" max="50">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label class="label">Bedrooms</label>
+          <div class="counter-row" id="bedrooms-counter" data-val="2">
+            <button class="counter-btn" onclick="changeCounter('bedrooms-counter',-1)">−</button>
+            <span class="counter-val">2</span>
+            <button class="counter-btn" onclick="changeCounter('bedrooms-counter',1)">+</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label">Bathrooms</label>
+          <div class="counter-row" id="bathrooms-counter" data-val="2">
+            <button class="counter-btn" onclick="changeCounter('bathrooms-counter',-1)">−</button>
+            <span class="counter-val">2</span>
+            <button class="counter-btn" onclick="changeCounter('bathrooms-counter',1)">+</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label">Balconies</label>
+          <div class="counter-row" id="balconies-counter" data-val="1">
+            <button class="counter-btn" onclick="changeCounter('balconies-counter',-1)">−</button>
+            <span class="counter-val">1</span>
+            <button class="counter-btn" onclick="changeCounter('balconies-counter',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group full">
+        <label class="label" for="age">Property age: <strong id="age-label">5 years</strong></label>
+        <input type="range" id="age" class="slider" min="0" max="30" value="5"
+               oninput="document.getElementById('age-label').textContent = this.value + ' year' + (this.value==1?'':'s')">
+        <div class="slider-row"><span>New</span><span>30 yrs</span></div>
+      </div>
+
+      <div id="error-msg" class="error-msg" style="display:none"></div>
+
+      <button class="predict-btn" id="predict-btn" onclick="predict()">
+        <span id="btn-text">Estimate Price</span>
+        <span id="btn-spinner" class="spinner" style="display:none"></span>
+      </button>
+    </div>
+
+    <!-- ── RESULT PANEL ──────────────────────────────────────────────────── -->
+    <div class="result-panel" id="result-panel" style="display:none">
+
+      <div class="result-location" id="result-location"></div>
+
+      <div class="result-price-block">
+        <div class="result-label">Estimated Market Price</div>
+        <div class="result-price" id="result-price"></div>
+        <div class="result-range" id="result-range"></div>
+      </div>
+
+      <div class="result-grid">
+        <div class="result-metric">
+          <div class="metric-val" id="res-sqft">—</div>
+          <div class="metric-label">sqft</div>
+        </div>
+        <div class="result-metric">
+          <div class="metric-val" id="res-ppsf">—</div>
+          <div class="metric-label">₹ / sqft</div>
+        </div>
+        <div class="result-metric">
+          <div class="metric-val" id="res-bed">—</div>
+          <div class="metric-label">BHK</div>
+        </div>
+        <div class="result-metric">
+          <div class="metric-val" id="res-bath">—</div>
+          <div class="metric-label">baths</div>
+        </div>
+      </div>
+
+      <div class="confidence-block">
+        <div class="conf-label">Price confidence band</div>
+        <div class="conf-bar-wrap">
+          <div class="conf-bar"></div>
+        </div>
+        <div class="conf-ends">
+          <span id="conf-low">—</span>
+          <span id="conf-high">—</span>
+        </div>
+      </div>
+
+      <button class="reset-btn" onclick="resetForm()">← New Estimate</button>
+    </div>
+  </section>
+
+  <!-- ── MODEL INFO ─────────────────────────────────────────────────────── -->
+  <section class="model-section" id="model">
+    <h2 class="section-title">Under the Hood</h2>
+    <p class="section-sub">How the prediction engine works</p>
+
+    <div class="model-grid">
+      <div class="model-card">
+        <div class="model-card-icon">⟳</div>
+        <div class="model-card-title">Algorithm comparison</div>
+        <div id="model-comparison" class="comparison-rows"></div>
+      </div>
+      <div class="model-card">
+        <div class="model-card-icon">↑</div>
+        <div class="model-card-title">Top feature importances</div>
+        <div id="feature-bars" class="feature-bars"></div>
+      </div>
+    </div>
+
+    <div class="pipeline-strip">
+      <div class="pipe-step">
+        <div class="pipe-num">01</div>
+        <div class="pipe-label">Data cleaning</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-num">02</div>
+        <div class="pipe-label">Feature engineering</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-num">03</div>
+        <div class="pipe-label">Train / test split</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-num">04</div>
+        <div class="pipe-label">Random Forest (150 trees)</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-num">05</div>
+        <div class="pipe-label">REST API → UI</div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    Built with Python · scikit-learn · Flask · Vanilla JS<br>
+    <small>Prices are model estimates — not based on actual prices.</small>
+  </footer>
+
+  <script src="static/js/main.js"></script>
+</body>
+</html>
